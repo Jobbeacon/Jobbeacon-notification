@@ -8,6 +8,7 @@ public record UserUpsertedPayload(
     String firebaseUid,
     String email,
     String displayName,
-    String status
+    String status,
+    String role
 ) {
 }

@@ -3,6 +3,7 @@ package com.jobbeacon.notification.contact;
 import com.jobbeacon.notification.web.ApiException;
 import com.jobbeacon.notification.web.ErrorCodes;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -43,7 +44,7 @@ public class UserContactService {
             throw new AmqpRejectAndDontRequeueException("user.upserted email too long");
         }
         repository.upsert(payload.userId(), firebaseUid, email, normalizeDisplayName(payload.displayName()),
-            UserStatus.parse(payload.status()).name(), Instant.now());
+            UserStatus.parse(payload.status()).name(), UserRole.parse(payload.role()).name(), Instant.now());
     }
 
     /** Trimmed, blank as null, cut to the column size: the name is only used in greetings. */
@@ -61,6 +62,12 @@ public class UserContactService {
             end--;
         }
         return trimmed.substring(0, end).trim();
+    }
+
+    /** Who receives system alerts: synced users with role ADMIN and status ACTIVE. */
+    @Transactional(readOnly = true)
+    public List<UserContact> findActiveAdmins() {
+        return repository.findByRoleAndStatus(UserRole.ADMIN, UserStatus.ACTIVE);
     }
 
     @Transactional(readOnly = true)

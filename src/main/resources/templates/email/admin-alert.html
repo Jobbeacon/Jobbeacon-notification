@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title th:text="${notification.title}">[Cảnh báo] Sự cố hệ thống</title>
+</head>
+<body style="margin:0;padding:24px;background:#f5f6f8;font-family:Arial,Helvetica,sans-serif;color:#1f2933;"
+      th:with="resolved=${payload['alert_status'] == 'resolved'},
+               critical=${payload['severity'] == 'critical'},
+               accent=${resolved ? '#047857' : (critical ? '#b91c1c' : '#b45309')},
+               soft=${resolved ? '#ecfdf5' : (critical ? '#fef2f2' : '#fffbeb')}">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:8px;">
+    <tr>
+      <td th:style="'padding:14px 24px;border-radius:8px 8px 0 0;background:' + ${soft} + ';color:' + ${accent} + ';font-size:13px;font-weight:bold;letter-spacing:0.02em;'"
+          th:text="${resolved ? 'ĐÃ KHÔI PHỤC' : (critical ? 'CẢNH BÁO NGHIÊM TRỌNG' : 'CẢNH BÁO')}">CẢNH BÁO</td>
+    </tr>
+    <tr>
+      <td style="padding:24px;">
+        <h1 style="margin:0 0 12px;font-size:20px;line-height:1.35;" th:text="${payload['summary']}">Sự cố hệ thống</h1>
+        <p style="margin:0 0 20px;font-size:15px;line-height:1.5;white-space:pre-line;" th:text="${notification.body}">Mô tả sự cố.</p>
+
+        <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14px;border-collapse:collapse;">
+          <tr th:if="${payload['service'] != null}">
+            <td style="padding:6px 0;color:#7b8794;width:140px;">Service</td>
+            <td style="padding:6px 0;font-weight:bold;" th:text="${payload['service']}">backend</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 0;color:#7b8794;">Quy tắc</td>
+            <td style="padding:6px 0;" th:text="${payload['alert_name']}">Service down</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 0;color:#7b8794;">Mức độ</td>
+            <td style="padding:6px 0;" th:text="${critical ? 'Nghiêm trọng' : 'Cảnh báo'}">Cảnh báo</td>
+          </tr>
+          <tr th:if="${payload['starts_at_text'] != null}">
+            <td style="padding:6px 0;color:#7b8794;">Bắt đầu</td>
+            <td style="padding:6px 0;"
+                th:text="${payload['starts_at_text']}">08:00:00 30/11/2026</td>
+          </tr>
+          <tr th:if="${payload['ends_at_text'] != null}">
+            <td style="padding:6px 0;color:#7b8794;">Kết thúc</td>
+            <td style="padding:6px 0;"
+                th:text="${payload['ends_at_text']}">08:10:00 30/11/2026</td>
+          </tr>
+        </table>
+
+        <p style="margin:24px 0 0;">
+          <a th:if="${adminUrl != null}" th:href="${adminUrl + '/monitoring'}"
+             style="display:inline-block;padding:10px 16px;background:#1d4ed8;color:#ffffff;border-radius:6px;text-decoration:none;">Mở trang giám sát</a>
+          <a th:if="${payload['source_url'] != null}" th:href="${payload['source_url']}"
+             style="display:inline-block;margin-left:8px;padding:10px 16px;color:#1d4ed8;text-decoration:none;">Xem trên Grafana</a>
+        </p>
+        <p style="margin:24px 0 0;font-size:12px;color:#7b8794;">
+          Bạn nhận email này vì là quản trị viên JobBeacon. Cảnh báo được gửi từ Grafana.
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
