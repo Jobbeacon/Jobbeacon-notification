@@ -46,11 +46,20 @@ public class UserContact {
     @Column(name = "status", nullable = false)
     private UserStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false)
+    private UserRole role = UserRole.USER;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
     public boolean isActive() {
         return status == UserStatus.ACTIVE;
+    }
+
+    /** Receives system alerts ({@code ADMIN_ALERT}). */
+    public boolean isActiveAdmin() {
+        return role == UserRole.ADMIN && isActive();
     }
 
     public boolean hasDeliverableEmail() {

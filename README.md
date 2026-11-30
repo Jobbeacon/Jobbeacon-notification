@@ -55,7 +55,7 @@ Mọi event dùng chung một envelope:
 
 | Routing key | Producer | Payload | Notification-service làm gì |
 |---|---|---|---|
-| `user.upserted` | backend | `user_id, firebase_uid, email, display_name, status` (toàn bộ thông tin hiện tại) | Upsert `user_contact` |
+| `user.upserted` | backend | `user_id, firebase_uid, email, display_name, status, role` (toàn bộ thông tin hiện tại) | Upsert `user_contact` (`role` quyết định ai nhận cảnh báo hệ thống) |
 | `recommendation.job-match.digest` | recommendation | `digest_key, jobs[{job_id, title, company, url}]` | Tạo thông báo job phù hợp, gửi email |
 | `user.registered` | backend | `user_id, display_name` (chỉ phát khi tạo user mới, backfill không phát) | Tạo thông báo chào mừng `WELCOME` (in-app + email), dedupe `WELCOME:<user_id>` |
 | `saved-job.expiring` | backend | `jobs[{job_id, title, company, expires_at}]` | Thông báo in-app + email (dự kiến) |
@@ -105,7 +105,8 @@ Notification chỉ có một handler, lần nào cũng ghi đè cả dòng `user
 | User mới | `UserSyncServiceImpl.syncFromPrincipal`, nhánh tạo user | Có |
 | Đăng nhập, `display_name` khác giá trị cũ | `updateExistingUser` | Có |
 | Đăng nhập, tên không đổi | `updateExistingUser` | **Không** — hàm này chạy ở mọi request, phải so trước khi phát |
-| Khóa / mở khóa tài khoản | Chưa có, thêm sau | Có, cùng hàm publish |
+| Admin đổi vai trò / trạng thái / tên (trang Người dùng) | `AdminUserServiceImpl.update` | Có, khi có field thay đổi |
+| Tài khoản bootstrap (`APP_ADMIN_EMAILS`) được nâng lên ADMIN | `updateExistingUser` | Có |
 
 Email đăng ký không đổi nên không cần so email.
 
@@ -122,6 +123,19 @@ Email đăng ký không đổi nên không cần so email.
 - Không có `version`: hai event của cùng user đến sai thứ tự (vd. đổi tên và khóa gần như cùng lúc) thì bản cũ có thể ghi đè bản mới. Thêm sau nếu cần: `version` = `updated_at` của backend (phải bỏ `updatable = false` ở entity `User`), chỉ ghi khi version mới lớn hơn.
 - Không có job đối soát: mất event thì `user_contact` sai đến lần thay đổi kế tiếp hoặc lần chạy backfill.
 - Dữ liệu trễ vài giây so với backend (eventual consistency).
+
+### API nội bộ: cảnh báo hệ thống từ Grafana
+
+| Method | Path | Mô tả |
+|---|---|---|
+| `POST` | `/internal/v1/alerts/grafana` | Webhook của contact point Grafana. Header `Authorization: Bearer <ALERT_WEBHOOK_TOKEN>`; token rỗng → từ chối mọi request (401) |
+
+- Gateway không route `/internal/**`; token chung là lớp bảo vệ thứ hai trong mạng nội bộ.
+- Mỗi alert × mỗi admin (`user_contact.role = ADMIN`, `status = ACTIVE`) → một thông báo `ADMIN_ALERT`: in-app (đẩy SSE sau commit) + email (template `admin-alert.html`, link về `ADMIN_FRONTEND_BASE_URL/monitoring`). Không phụ thuộc preference.
+- `payload`: `alert_status` (`firing`/`resolved`), `alert_name`, `severity` (`critical`/`warning`), `service`, `summary`, `description`, `starts_at`, `ends_at` (ISO) và `*_text` (giờ Việt Nam cho email), `source_url`, `labels`.
+- Dedupe key `ADMIN_ALERT:<fingerprint>:<status>:<startsAt>:<admin>`: Grafana gửi lại alert đang firing mỗi `repeat_interval`, các lần đó bị bỏ qua → admin nhận một lần khi xảy ra và một lần khi khôi phục.
+- Chưa có admin nào được sync → trả 200 và không tạo gì (Grafana không retry vô ích); log WARN.
+- Quy tắc cảnh báo, contact point và policy nằm ở `../infras-deployment/grafana/provisioning/alerting/`.
 
 ### API cho FE (qua gateway)
 

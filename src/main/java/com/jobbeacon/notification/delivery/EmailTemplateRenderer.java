@@ -24,6 +24,7 @@ public class EmailTemplateRenderer {
         context.setVariable("payload", notification.getPayload());
         context.setVariable("displayName", StringUtils.hasText(contact.getDisplayName()) ? contact.getDisplayName() : null);
         context.setVariable("frontendUrl", trimTrailingSlash(frontend.baseUrl()));
+        context.setVariable("adminUrl", trimTrailingSlash(frontend.adminBaseUrl()));
         return templateEngine.process(templateName(notification), context);
     }
 
