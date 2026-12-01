@@ -2,35 +2,117 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="vi">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${notification.title}">Việc làm phù hợp</title>
 </head>
-<body style="margin:0;padding:24px;background:#f5f6f8;font-family:Arial,Helvetica,sans-serif;color:#1f2933;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:8px;">
+<!-- Email clients ignore <style> and modern layout, hence nested tables with inline styles only. -->
+<body style="margin:0;padding:0;background:#f2f4f7;font-family:Arial,Helvetica,sans-serif;color:#101828;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f7;">
     <tr>
-      <td style="padding:24px;">
-        <p style="margin:0 0 16px;font-size:16px;"
-           th:text="${displayName != null ? 'Xin chào ' + displayName + ',' : 'Xin chào,'}">Xin chào,</p>
-        <h1 style="margin:0 0 16px;font-size:20px;" th:text="${notification.title}">Có 5 việc làm phù hợp với bạn</h1>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-          <tr th:each="job : ${payload['jobs']}">
-            <td style="padding:12px 0;border-top:1px solid #e4e7eb;"
-                th:with="url=${job['url'] != null and !#strings.isEmpty('' + job['url']) ? '' + job['url'] : null},
-                         jobId=${job['job_id'] != null and !#strings.isEmpty('' + job['job_id']) ? #strings.trim('' + job['job_id']) : null},
-                         link=${url != null ? #strings.trim(url) : (jobId != null ? frontendUrl + '/jobs/' + #uris.escapePathSegment(jobId) : null)}">
-              <a th:if="${link != null}" th:href="${link}"
-                 th:text="${job['title']}" style="font-size:15px;font-weight:bold;color:#1d4ed8;text-decoration:none;">Tên việc làm</a>
-              <span th:unless="${link != null}"
-                    th:text="${job['title']}" style="font-size:15px;font-weight:bold;color:#1f2933;">Tên việc làm</span>
-              <div th:if="${job['company'] != null}" th:text="${job['company']}" style="font-size:13px;color:#52606d;margin-top:4px;">Công ty</div>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:#ffffff;">
+
+          <!-- Header: logo on white, slogan, blue band -->
+          <tr>
+            <td style="padding:20px 32px;border-bottom:4px solid #0867e8;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td valign="middle">
+                    <a th:href="${frontendUrl}" style="text-decoration:none;">
+                      <img th:src="${logoUrl}" src="jobbeacon-logo.png" width="150" height="40" alt="JobBeacon"
+                           style="display:block;border:0;width:150px;height:40px;font-size:22px;font-weight:bold;color:#0867e8;">
+                    </a>
+                  </td>
+                  <td valign="middle" align="right" style="font-size:15px;font-weight:bold;color:#0867e8;">
+                    Đúng việc - Đúng người
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
+
+          <!-- Greeting -->
+          <tr>
+            <td style="padding:28px 32px 8px;">
+              <p style="margin:0 0 8px;font-size:17px;font-weight:bold;">
+                Xin chào<span th:if="${displayName != null}"> <span th:text="${displayName}" style="color:#0867e8;">Nguyễn Văn A</span></span>,
+              </p>
+              <p style="margin:0;font-size:14px;line-height:1.5;color:#344054;"
+                 th:text="|JobBeacon vừa tìm thấy ${#lists.size(jobs)} việc làm phù hợp với hồ sơ của bạn:|">
+                JobBeacon vừa tìm thấy 10 việc làm phù hợp với hồ sơ của bạn:
+              </p>
+            </td>
+          </tr>
+
+          <!-- Job cards -->
+          <tr>
+            <td style="padding:12px 32px 8px;">
+              <table th:each="job : ${jobs}" role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                     style="margin:0 0 12px;border:1px solid #e4e7ec;border-radius:8px;">
+                <tr>
+                  <!-- Company logo, or its initial when there is none -->
+                  <td width="72" valign="top" style="padding:16px 0 16px 16px;">
+                    <table role="presentation" width="72" cellpadding="0" cellspacing="0"
+                           style="border:1px solid #e4e7ec;border-radius:6px;">
+                      <tr>
+                        <td width="72" height="72" align="center" valign="middle">
+                          <img th:if="${job.logoUrl != null}" th:src="${job.logoUrl}" th:alt="${job.company}"
+                               width="60" style="display:block;border:0;max-width:60px;max-height:60px;">
+                          <span th:unless="${job.logoUrl != null}" th:text="${job.initial}"
+                                style="font-size:28px;font-weight:bold;color:#0867e8;">A</span>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+
+                  <td valign="top" style="padding:16px;">
+                    <a th:if="${job.link != null}" th:href="${job.link}" th:text="${job.title}"
+                       style="font-size:15px;font-weight:bold;line-height:1.4;color:#101828;text-decoration:none;">Tên việc làm</a>
+                    <span th:unless="${job.link != null}" th:text="${job.title}"
+                          style="font-size:15px;font-weight:bold;line-height:1.4;color:#101828;">Tên việc làm</span>
+                    <div th:if="${job.company != null}" th:text="${job.company}"
+                         style="margin-top:4px;font-size:13px;line-height:1.5;color:#667085;">Công ty</div>
+
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;">
+                      <tr>
+                        <td valign="middle">
+                          <span th:text="${job.salary}"
+                                style="display:inline-block;margin:0 6px 4px 0;padding:5px 12px;border-radius:14px;background:#eaf2ff;color:#0867e8;font-size:13px;font-weight:bold;">10 - 25 triệu</span>
+                          <span th:if="${job.location != null}" th:text="${job.location}"
+                                style="display:inline-block;margin:0 6px 4px 0;padding:5px 12px;border-radius:14px;background:#f2f4f7;color:#344054;font-size:13px;font-weight:bold;">Hà Nội</span>
+                        </td>
+                        <td th:if="${job.link != null}" valign="middle" align="right" width="100">
+                          <a th:href="${job.link}"
+                             style="display:inline-block;padding:7px 16px;border-radius:16px;background:#0867e8;color:#ffffff;font-size:13px;font-weight:bold;text-decoration:none;white-space:nowrap;">Ứng tuyển</a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- More jobs -->
+          <tr>
+            <td align="center" style="padding:8px 32px 32px;">
+              <a th:href="${moreJobsUrl}"
+                 style="display:inline-block;padding:12px 28px;border-radius:8px;background:#0867e8;color:#ffffff;font-size:14px;font-weight:bold;text-decoration:none;">Xem thêm việc làm phù hợp</a>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td align="center" style="padding:24px 32px;background:#082149;font-size:12px;line-height:1.7;color:#c7d7f0;">
+              <p style="margin:0 0 6px;">Bạn không muốn nhận thông báo việc làm phù hợp từ JobBeacon?</p>
+              <p style="margin:0 0 12px;">
+                <a th:href="${preferencesUrl}" style="color:#ffffff;font-weight:bold;text-decoration:underline;">Quản lý nhận thông báo</a>
+              </p>
+              <p style="margin:0;color:#8fa6c8;" th:text="|© ${#dates.year(#dates.createNow())} JobBeacon. All rights reserved.|">© 2026 JobBeacon. All rights reserved.</p>
+            </td>
+          </tr>
+
         </table>
-        <p style="margin:24px 0 0;">
-          <a th:href="${frontendUrl + '/jobs'}" style="display:inline-block;padding:10px 16px;background:#1d4ed8;color:#ffffff;border-radius:6px;text-decoration:none;">Xem thêm việc làm</a>
-        </p>
-        <p style="margin:24px 0 0;font-size:12px;color:#7b8794;">
-          Bạn nhận email này vì đang bật thông báo việc làm phù hợp trên JobBeacon. Có thể tắt trong phần cài đặt thông báo.
-        </p>
       </td>
     </tr>
   </table>

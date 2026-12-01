@@ -145,7 +145,7 @@ class AdminAlertServiceTest {
         resolver.setCharacterEncoding("UTF-8");
         SpringTemplateEngine engine = new SpringTemplateEngine();
         engine.setTemplateResolver(resolver);
-        String html = new EmailTemplateRenderer(engine, new FrontendProperties("http://user", "http://admin/"))
+        String html = new EmailTemplateRenderer(engine, new FrontendProperties("http://user", "http://admin/"), List.of())
             .render(notification, admin);
 
         assertThat(html)
