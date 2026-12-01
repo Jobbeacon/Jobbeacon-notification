@@ -20,7 +20,7 @@ import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 class EmailTemplateRendererTest {
 
     private final EmailTemplateRenderer renderer =
-        new EmailTemplateRenderer(templateEngine(), new FrontendProperties("http://localhost:3000/"),
+        new EmailTemplateRenderer(templateEngine(), new FrontendProperties("http://localhost:3000/", "http://localhost:3001/"),
             List.of(new JobMatchDigestEmailVariables()));
 
     @Test

@@ -44,6 +44,7 @@ public class EmailTemplateRenderer {
         context.setVariable("payload", notification.getPayload());
         context.setVariable("displayName", StringUtils.hasText(contact.getDisplayName()) ? contact.getDisplayName().trim() : null);
         context.setVariable("frontendUrl", frontendUrl);
+        context.setVariable("adminUrl", trimTrailingSlash(frontend.adminBaseUrl()));
         context.setVariable("logoUrl", frontendUrl + LOGO_PATH);
         context.setVariable("preferencesUrl", frontendUrl + PREFERENCES_PATH);
         EmailVariables typeVariables = variablesByType.get(notification.getType());

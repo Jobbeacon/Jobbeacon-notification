@@ -20,8 +20,8 @@ class UserContactServiceTest {
     @Test
     void trimsValuesAndDefaultsMissingStatusToInactive() {
         UUID userId = UUID.randomUUID();
-        service.upsert(new UserUpsertedPayload(userId, " uid ", " a@example.com ", "  Ann  ", null));
-        verify(repository).upsert(eq(userId), eq("uid"), eq("a@example.com"), eq("Ann"), eq("INACTIVE"), any());
+        service.upsert(new UserUpsertedPayload(userId, " uid ", " a@example.com ", "  Ann  ", null, null));
+        verify(repository).upsert(eq(userId), eq("uid"), eq("a@example.com"), eq("Ann"), eq("INACTIVE"), eq("USER"), any());
     }
 
     @Test
@@ -34,14 +34,14 @@ class UserContactServiceTest {
     @Test
     void rejectsTooLongEmailWithoutRetry() {
         String email = "a".repeat(250) + "@example.com";
-        assertThatThrownBy(() -> service.upsert(new UserUpsertedPayload(UUID.randomUUID(), "uid", email, null, "ACTIVE")))
+        assertThatThrownBy(() -> service.upsert(new UserUpsertedPayload(UUID.randomUUID(), "uid", email, null, "ACTIVE", null)))
             .isInstanceOf(AmqpRejectAndDontRequeueException.class);
-        verify(repository, never()).upsert(any(), any(), any(), any(), any(), any());
+        verify(repository, never()).upsert(any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
     void rejectsMissingEmail() {
-        assertThatThrownBy(() -> service.upsert(new UserUpsertedPayload(UUID.randomUUID(), "uid", " ", null, "ACTIVE")))
+        assertThatThrownBy(() -> service.upsert(new UserUpsertedPayload(UUID.randomUUID(), "uid", " ", null, "ACTIVE", null)))
             .isInstanceOf(AmqpRejectAndDontRequeueException.class);
     }
 }

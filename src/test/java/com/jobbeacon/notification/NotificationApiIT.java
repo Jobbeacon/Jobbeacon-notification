@@ -160,7 +160,7 @@ class NotificationApiIT extends AbstractIntegrationTest {
 
     private UUID syncedUser(String uid) {
         UUID userId = UUID.randomUUID();
-        transactional(() -> contacts.upsert(userId, uid, "x@example.com", "X", "ACTIVE", Instant.now()));
+        transactional(() -> contacts.upsert(userId, uid, "x@example.com", "X", "ACTIVE", "USER", Instant.now()));
         return userId;
     }
 

@@ -60,7 +60,7 @@ class JobMatchDigestFlowIT extends AbstractIntegrationTest {
         EmailMessage sent = email.getAllValues().stream()
             .filter(m -> m.to().equals("an@example.com")).findFirst().orElseThrow();
         assertThat(sent.subject()).isEqualTo("Có 2 việc làm phù hợp với bạn");
-        assertThat(sent.html()).contains("Backend Developer").contains("Xin chào An");
+        assertThat(sent.html()).contains("Backend Developer").contains("Xin chào").contains(">An</span>");
 
         await().atMost(WAIT).until(() -> emitter.events().stream()
             .anyMatch(e -> e.contains(RealtimePublisher.NOTIFICATION_CREATED)));

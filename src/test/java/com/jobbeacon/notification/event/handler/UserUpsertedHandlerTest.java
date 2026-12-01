@@ -32,7 +32,7 @@ class UserUpsertedHandlerTest {
             {"user_id": "%s", "firebase_uid": "uid", "email": "a@example.com", "display_name": "A", "status": "ACTIVE"}
             """.formatted(userId))));
 
-        verify(contacts).upsert(new UserUpsertedPayload(userId, "uid", "a@example.com", "A", "ACTIVE"));
+        verify(contacts).upsert(new UserUpsertedPayload(userId, "uid", "a@example.com", "A", "ACTIVE", null));
     }
 
     @Test

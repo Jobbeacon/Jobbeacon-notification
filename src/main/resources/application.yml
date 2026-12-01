@@ -71,6 +71,20 @@ spring:
           timeout: 10000
           writetimeout: 10000
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+  metrics:
+    distribution:
+      # Latency buckets so Grafana can show p50/p95/p99 (dashboard "Chi tiết service").
+      percentiles-histogram:
+        http.server.requests: true
+
 app:
   rabbitmq:
     exchange: ${EVENTS_EXCHANGE:jobbeacon.events}
@@ -94,6 +108,16 @@ app:
     from: ${MAIL_FROM:JobBeacon <no-reply@jobbeacon.local>}
   frontend:
     base-url: ${FRONTEND_BASE_URL:http://localhost:3000}
+    # Admin site, linked from system alert emails.
+    admin-base-url: ${ADMIN_FRONTEND_BASE_URL:http://localhost:3002}
+  alerts:
+    # Bearer token Grafana's webhook contact point must send to POST /internal/v1/alerts/grafana. Blank = reject all.
+    webhook-token: ${ALERT_WEBHOOK_TOKEN:}
+    # Loki base URL: each alert stores the alerting service's log lines from here (shown in the admin site). Blank = off.
+    loki-url: ${LOKI_QUERY_URL:http://localhost:3100}
+    log-lines: ${ALERT_LOG_LINES:30}
+    log-line-max-length: ${ALERT_LOG_LINE_MAX_LENGTH:4000}
+    log-lookback: ${ALERT_LOG_LOOKBACK:PT15M}
   realtime:
     # The emitter is closed after this; the FE reconnects and refetches. Keep it below any proxy limit you cannot change.
     emitter-timeout: ${SSE_EMITTER_TIMEOUT:PT30M}
