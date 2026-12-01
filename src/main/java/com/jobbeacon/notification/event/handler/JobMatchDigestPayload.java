@@ -9,6 +9,17 @@ import java.util.UUID;
  */
 public record JobMatchDigestPayload(String digestKey, List<Job> jobs) {
 
-    public record Job(UUID jobId, String title, String company, String url) {
+    /** Salary as the backend stores it (VND in full đồng); see {@code SalaryFormatter} for how it is shown. */
+    public record Job(
+        UUID jobId,
+        String title,
+        String company,
+        String url,
+        Long minSalary,
+        Long maxSalary,
+        String currency,
+        List<String> locations,
+        String companyLogoUrl
+    ) {
     }
 }
