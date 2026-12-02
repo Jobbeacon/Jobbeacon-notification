@@ -61,7 +61,7 @@ class AlertLogFetcherTest {
     }
 
     private AlertLogFetcher fetcher(String url) {
-        return new AlertLogFetcher(new AlertProperties("token", url, 30, 4000, Duration.ofMinutes(15)), mapper);
+        return new AlertLogFetcher(new AlertProperties("token", url, 30, 4000, Duration.ofMinutes(15), false), mapper);
     }
 
     private String lokiUrl() {

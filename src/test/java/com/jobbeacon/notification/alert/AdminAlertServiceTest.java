@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.jobbeacon.notification.config.AlertProperties;
 import com.jobbeacon.notification.config.FrontendProperties;
 import com.jobbeacon.notification.contact.UserContact;
 import com.jobbeacon.notification.contact.UserContactService;
@@ -57,7 +58,25 @@ class AdminAlertServiceTest {
 
     private final UserContactService contacts = mock(UserContactService.class);
     private final NotificationService notifications = mock(NotificationService.class);
-    private final AdminAlertService service = new AdminAlertService(contacts, notifications);
+    private final AdminAlertService service = new AdminAlertService(contacts, notifications, alertProperties(true));
+
+    private static AlertProperties alertProperties(boolean emailEnabled) {
+        return new AlertProperties("token", null, null, null, null, emailEnabled);
+    }
+
+    @Test
+    void emailDisabledCreatesInAppOnly() throws Exception {
+        when(contacts.findActiveAdmins()).thenReturn(List.of(admin()));
+        when(notifications.create(any())).thenReturn(Optional.of(new Notification()));
+        AdminAlertService inAppOnly = new AdminAlertService(contacts, notifications, alertProperties(false));
+
+        inAppOnly.handle(mapper.readValue(FIRING, GrafanaWebhook.class));
+
+        ArgumentCaptor<NewNotification> captor = ArgumentCaptor.forClass(NewNotification.class);
+        verify(notifications).create(captor.capture());
+        assertThat(captor.getValue().channels()).isEmpty();
+        assertThat(captor.getValue().type()).isEqualTo(NotificationType.ADMIN_ALERT);
+    }
 
     @Test
     void parsesGrafanaCamelCaseBody() throws Exception {

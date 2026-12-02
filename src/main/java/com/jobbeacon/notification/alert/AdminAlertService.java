@@ -1,5 +1,6 @@
 package com.jobbeacon.notification.alert;
 
+import com.jobbeacon.notification.config.AlertProperties;
 import com.jobbeacon.notification.contact.UserContact;
 import com.jobbeacon.notification.contact.UserContactService;
 import com.jobbeacon.notification.delivery.DeliveryChannel;
@@ -28,7 +29,8 @@ import org.springframework.util.StringUtils;
 
 /**
  * Turns a Grafana alert notification into one {@code ADMIN_ALERT} per alert per active admin: an in-app notification
- * (pushed over SSE after commit) plus an email (sent by the delivery worker). Not subject to a preference.
+ * (pushed over SSE after commit) plus, when {@code app.alerts.email-enabled} is on, an email (sent by the delivery
+ * worker). Not subject to a preference.
  *
  * <p>Grafana re-sends a still-firing alert every repeat interval; the dedupe key (alert fingerprint + status + start
  * time + admin) makes those repeats no-ops, so an admin hears once when it fires and once when it resolves.
@@ -51,6 +53,7 @@ public class AdminAlertService {
 
     private final UserContactService contacts;
     private final NotificationService notifications;
+    private final AlertProperties properties;
 
     public record Result(int alerts, int admins, int created) {
     }
@@ -73,12 +76,13 @@ public class AdminAlertService {
             log.warn("Received {} alert(s) but no active admin is synced; nothing sent", alerts.size());
             return new Result(alerts.size(), 0, 0);
         }
+        Set<DeliveryChannel> channels = properties.emailEnabledOrDefault() ? Set.of(DeliveryChannel.EMAIL) : Set.of();
         int created = 0;
         for (int i = 0; i < alerts.size(); i++) {
             GrafanaWebhook.Alert alert = alerts.get(i);
             Map<String, Object> alertLogs = logs != null && i < logs.size() ? logs.get(i) : null;
             for (UserContact admin : admins) {
-                if (notifications.create(toNotification(alert, webhook.externalUrl(), admin, alertLogs)).isPresent()) {
+                if (notifications.create(toNotification(alert, webhook.externalUrl(), admin, alertLogs, channels)).isPresent()) {
                     created++;
                 }
             }
@@ -89,11 +93,11 @@ public class AdminAlertService {
     }
 
     static NewNotification toNotification(GrafanaWebhook.Alert alert, String grafanaUrl, UserContact admin) {
-        return toNotification(alert, grafanaUrl, admin, null);
+        return toNotification(alert, grafanaUrl, admin, null, Set.of(DeliveryChannel.EMAIL));
     }
 
     static NewNotification toNotification(GrafanaWebhook.Alert alert, String grafanaUrl, UserContact admin,
-                                          Map<String, Object> logs) {
+                                          Map<String, Object> logs, Set<DeliveryChannel> channels) {
         Map<String, String> labels = alert.labels() == null ? Map.of() : alert.labels();
         Map<String, String> annotations = alert.annotations() == null ? Map.of() : alert.annotations();
         boolean resolved = RESOLVED.equalsIgnoreCase(alert.status());
@@ -126,7 +130,7 @@ public class AdminAlertService {
             payload,
             dedupeKey(alert, labels, resolved, admin),
             null,
-            Set.of(DeliveryChannel.EMAIL));
+            channels);
     }
 
     static String body(String description, String service, boolean resolved) {
