@@ -11,6 +11,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * captured when it arrives (see {@code AlertLogFetcher}); blank = no capture. {@code logLines} caps the lines kept,
  * {@code logLineMaxLength} the length of one line (a stack trace is one line), {@code logLookback} how long before the
  * alert started to look.
+ *
+ * <p>{@code emailEnabled} also emails each alert to the admins; off (or unset) = in-app/SSE only.
  */
 @ConfigurationProperties(prefix = "app.alerts")
 public record AlertProperties(
@@ -18,8 +20,13 @@ public record AlertProperties(
     String lokiUrl,
     Integer logLines,
     Integer logLineMaxLength,
-    Duration logLookback
+    Duration logLookback,
+    Boolean emailEnabled
 ) {
+
+    public boolean emailEnabledOrDefault() {
+        return Boolean.TRUE.equals(emailEnabled);
+    }
 
     public int logLinesOrDefault() {
         return logLines == null || logLines <= 0 ? 30 : logLines;

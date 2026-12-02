@@ -118,6 +118,8 @@ app:
     log-lines: ${ALERT_LOG_LINES:30}
     log-line-max-length: ${ALERT_LOG_LINE_MAX_LENGTH:4000}
     log-lookback: ${ALERT_LOG_LOOKBACK:PT15M}
+    # Also email each alert to the admins. Off = in-app/SSE only (the admin site still gets every alert).
+    email-enabled: ${ALERT_EMAIL_ENABLED:false}
   realtime:
     # The emitter is closed after this; the FE reconnects and refetches. Keep it below any proxy limit you cannot change.
     emitter-timeout: ${SSE_EMITTER_TIMEOUT:PT30M}
